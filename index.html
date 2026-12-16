@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Potencias en la cadena de RF — A18</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg">
+  <meta name="theme-color" content="#13294B">
+  <style>
+    :root { --navy: #13294B; --blue: #1E4D8C; --amber: #F2B134; --bg: #F7F9FC; --card: #FFFFFF; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #1E293B; }
+    header { background: var(--navy); color: #fff; padding: 14px 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header p { margin: 4px 0 0; font-size: 0.8rem; color: var(--amber); }
+    nav { display: grid; grid-template-columns: repeat(4, 1fr); background: #0F213E; }
+    nav button {
+      background: none; border: none; color: #CBD5E1; padding: 11px 4px;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent;
+    }
+    nav button.active { color: #fff; border-bottom-color: var(--amber); background: rgba(255,255,255,0.06); }
+    main { max-width: 640px; margin: 14px auto; padding: 0 12px 28px; }
+    .tab { display: none; background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+    .tab.active { display: block; }
+    h2 { margin-top: 0; font-size: 1.05rem; color: var(--navy); border-bottom: 2px solid #E2E8F0; padding-bottom: 6px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; color: #334155; }
+    input { width: 100%; padding: 9px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 0.95rem; }
+    .btn-calc {
+      width: 100%; margin-top: 14px; padding: 11px; background: var(--blue); color: #fff;
+      border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    }
+    .res { margin-top: 14px; padding: 12px; background: #EFF6FF; border-left: 4px solid var(--blue); border-radius: 6px; font-size: 0.9rem; line-height: 1.45; }
+    .ok { background: #ECFDF5; border-left-color: #0F766E; }
+    .warn { background: #FEF2F2; border-left-color: #B91C1C; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.8rem; }
+    th, td { border: 1px solid #CBD5E1; padding: 6px; text-align: center; }
+    th { background: var(--navy); color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Calculadora Cadena RF · A18</h1>
+    <p>Sistemas de Radiocomunicaciones · U.D.2 Tema 7</p>
+  </header>
+
+  <nav>
+    <button class="active" onclick="mostrarTab('tab-atenuador', this)">Atenuador</button>
+    <button onclick="mostrarTab('tab-acoplador', this)">Acoplador</button>
+    <button onclick="mostrarTab('tab-hibrida', this)">Red Híbrida</button>
+    <button onclick="mostrarTab('tab-redundancia', this)">Redundancia</button>
+  </nav>
+
+  <main>
+    <!-- PESTAÑA 1: ATENUADOR (EJ. 7.13) -->
+    <section id="tab-atenuador" class="tab active">
+      <h2>1. Protección con Atenuador (Ej. 7.13)</h2>
+      <label for="at-pemisor">Potencia del emisor (W):</label>
+      <input type="number" id="at-pemisor" value="2" step="any" min="0.0001">
+      <label for="at-pmax">Potencia máxima del analizador (dBm):</label>
+      <input type="number" id="at-pmax" value="30" step="any">
+      <button class="btn-calc" onclick="uiAtenuador()">Calcular atenuación</button>
+      <div id="res-atenuador" class="res">Pulsa «Calcular atenuación» para evaluar la conexión.</div>
+    </section>
+
+    <!-- PESTAÑA 2: ACOPLADOR DIRECCIONAL (EJ. 7.14 + NIVEL 2) -->
+    <section id="tab-acoplador" class="tab">
+      <h2>2. Acoplador Direccional (Ej. 7.14)</h2>
+      <label for="ac-p1">Potencia de entrada P1 (W):</label>
+      <input type="number" id="ac-p1" value="1" step="any" min="0.0001">
+      <label for="ac-p3">Potencia puerto acoplado P3 (mW):</label>
+      <input type="number" id="ac-p3" value="2" step="any" min="0.0001">
+      <label for="ac-loss">Pérdidas de inserción adicionales (dB) [Nivel 2]:</label>
+      <input type="number" id="ac-loss" value="0" step="any" min="0">
+      <button class="btn-calc" onclick="uiAcoplador()">Calcular acoplamiento y P2</button>
+      <div id="res-acoplador" class="res">Introduce P1 y P3 para obtener el factor C y P2.</div>
+    </section>
+
+    <!-- PESTAÑA 3: RED HÍBRIDA (EJ. 7.17 + NIVEL 2) -->
+    <section id="tab-hibrida" class="tab">
+      <h2>3. Red de Combinación Híbrida (Ej. 7.17)</h2>
+      <label for="hb-pin">Potencia de entrada (dBW):</label>
+      <input type="number" id="hb-pin" value="10" step="any">
+      <label for="hb-niveles">Niveles de división híbrida (1 nivel = 2 ramas, 2 niveles = 4 ramas):</label>
+      <input type="number" id="hb-niveles" value="2" step="1" min="1" max="4">
+      <label for="hb-ganancia">Ganancia de cada amplificador (dB):</label>
+      <input type="number" id="hb-ganancia" value="30" step="any">
+      <button class="btn-calc" onclick="uiHibrida()">Calcular red híbrida y fases</button>
+      <div id="res-hibrida" class="res">Calcula las potencias y fases por etapa.</div>
+    </section>
+
+    <!-- PESTAÑA 4: REDUNDANCIA (EJEMPLO 7.1 + NIVEL 2) -->
+    <section id="tab-redundancia" class="tab">
+      <h2>4. Redundancia N+0 (Ejemplo 7.1)</h2>
+      <label for="rd-total">Número total de amplificadores (N):</label>
+      <input type="number" id="rd-total" value="2" step="1" min="1">
+      <label for="rd-pot">Potencia de cada amplificador (kW):</label>
+      <input type="number" id="rd-pot" value="5" step="any" min="0.1">
+      <label for="rd-averiados">Número de amplificadores averiados:</label>
+      <input type="number" id="rd-averiados" value="1" step="1" min="0">
+      <button class="btn-calc" onclick="uiRedundancia()">Calcular potencia en antena</button>
+      <div id="res-redundancia" class="res">Compara combinador híbrido frente a switchless.</div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CAPA 1: FUNCIONES PURAS DE CÁLCULO RF (SEPARADAS DE LA INTERFAZ)
+    // =========================================================================
+
+    /**
+     * Calcula si es seguro conectar un transmisor a un equipo de medida
+     * y determina la atenuación mínima y el valor comercial recomendado.
+     * @param {number} pEmisorW - Potencia del transmisor en vatios (W).
+     * @param {number} pMaxDbm - Potencia máxima admisible del equipo en dBm.
+     * @returns {Object} Resultados en dBm, dB y W.
+     */
+    function calcularAtenuador(pEmisorW, pMaxDbm) {
+      const pEmisorDbm = 10 * Math.log10(pEmisorW * 1000);
+      const conexionDirecta = pEmisorDbm <= pMaxDbm;
+      const atenuacionMinDb = conexionDirecta ? 0 : (pEmisorDbm - pMaxDbm);
+
+      // Valores comerciales estándar de catálogo (Huber+Suhner)
+      const catalogoDb = [0, 3, 6, 10, 15, 20, 30, 40];
+      const objetivoDb = conexionDirecta ? 0 : atenuacionMinDb + 1.0;
+      const valorComercialDb = catalogoDb.find(val => val >= objetivoDb) || Math.ceil(objetivoDb);
+      const pSalidaDbm = pEmisorDbm - valorComercialDb;
+
+      return { pEmisorDbm, conexionDirecta, atenuacionMinDb, valorComercialDb, pSalidaDbm };
+    }
+
+    /**
+     * Calcula el factor de acoplamiento (dB) y la potencia en el puerto directo P2.
+     * @param {number} p1W - Potencia de entrada en vatios (W).
+     * @param {number} p3mW - Potencia en puerto acoplado en milivatios (mW).
+     * @param {number} lossDb - Pérdidas de inserción adicionales en dB (0 si es ideal).
+     * @returns {Object} Factor de acoplamiento en dB y potencias P2 en mW y W.
+     */
+    function calcularAcoplador(p1W, p3mW, lossDb = 0) {
+      const p1mW = p1W * 1000;
+      const acoplamientoDb = 10 * Math.log10(p1mW / p3mW);
+      const p2IdealmW = p1mW - p3mW;
+      const p2RealmW = p2IdealmW * Math.pow(10, -lossDb / 10);
+
+      return {
+        acoplamientoDb,
+        p2IdealmW,
+        p2IdealW: p2IdealmW / 1000,
+        p2RealmW,
+        p2RealW: p2RealmW / 1000
+      };
+    }
+
+    /**
+     * Calcula potencias y fases etapa por etapa en una red de combinación híbrida
+     * simétrica de N niveles de división (2^N ramas) con acopladores de 3 dB (90°).
+     * @param {number} pInDbw - Potencia de entrada en dBW.
+     * @param {number} niveles - Número de niveles de división híbrida.
+     * @param {number} gananciaDb - Ganancia de cada amplificador en dB.
+     * @returns {Object} Tabla de etapas, potencias en dBW/W y fases por rama.
+     */
+    function calcularRedHibrida(pInDbw, niveles, gananciaDb) {
+      const numRamas = Math.pow(2, niveles);
+      const perdidaDivDb = 3 * niveles;
+      const pEntradaRamaDbw = pInDbw - perdidaDivDb;
+      const pEntradaRamaW = Math.pow(10, pEntradaRamaDbw / 10);
+
+      const pSalidaAmpDbw = pEntradaRamaDbw + gananciaDb;
+      const pSalidaAmpW = Math.pow(10, pSalidaAmpDbw / 10);
+
+      const pAntenaDbw = pSalidaAmpDbw + perdidaDivDb;
+      const pAntenaW = Math.pow(10, pAntenaDbw / 10);
+
+      const fasesRamas = [];
+      for (let i = 0; i < numRamas; i++) {
+        let fase = 0;
+        for (let bit = 0; bit < niveles; bit++) {
+          if ((i >> bit) & 1) fase -= 90;
+        }
+        fasesRamas.push(fase);
+      }
+
+      return {
+        numRamas, pEntradaRamaDbw, pEntradaRamaW,
+        pSalidaAmpDbw, pSalidaAmpW, pAntenaDbw, pAntenaW, fasesRamas
+      };
+    }
+
+    /**
+     * Calcula la potencia entregada a la antena en sistemas redundantes N+0
+     * comparando combinador híbrido P = (M/N)^2 * Ptotal frente a switchless.
+     * @param {number} nTotal - Número total de amplificadores (N).
+     * @param {number} pUnitKw - Potencia nominal de cada amplificador en kW.
+     * @param {number} nAveriados - Número de amplificadores averiados.
+     * @returns {Object} Potencias en kW y caídas en dB para híbrido y switchless.
+     */
+    function calcularRedundancia(nTotal, pUnitKw, nAveriados) {
+      const mActivos = Math.max(0, nTotal - nAveriados);
+      const pTotalKw = nTotal * pUnitKw;
+      const ratio = mActivos / nTotal;
+
+      const pHibridoKw = Math.pow(ratio, 2) * pTotalKw;
+      const caidaHibridoDb = mActivos > 0 ? 20 * Math.log10(ratio) : -Infinity;
+
+      const pSwitchlessKw = ratio * pTotalKw;
+      const caidaSwitchlessDb = mActivos > 0 ? 10 * Math.log10(ratio) : -Infinity;
+
+      return { mActivos, pTotalKw, pHibridoKw, caidaHibridoDb, pSwitchlessKw, caidaSwitchlessDb };
+    }
+
+    // =========================================================================
+    // CAPA 2: CONTROLADORES DE INTERFAZ DE USUARIO (DOM)
+    // =========================================================================
+
+    function mostrarTab(idTab, boton) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(idTab).classList.add('active');
+      boton.classList.add('active');
+    }
+
+    function uiAtenuador() {
+      const pEmisor = parseFloat(document.getElementById('at-pemisor').value);
+      const pMax = parseFloat(document.getElementById('at-pmax').value);
+      const r = calcularAtenuador(pEmisor, pMax);
+      const box = document.getElementById('res-atenuador');
+      box.className = r.conexionDirecta ? 'res ok' : 'res warn';
+      box.innerHTML = `
+        <strong>Potencia del emisor:</strong> ${r.pEmisorDbm.toFixed(2)} dBm (${pEmisor} W)<br>
+        <strong>¿Conexión directa posible?:</strong> ${r.conexionDirecta ? 'SÍ (dentro de límite)' : 'NO (peligro de daño)'}<br>
+        <strong>Atenuador mínimo teórico:</strong> ${r.atenuacionMinDb.toFixed(2)} dB<br>
+        <strong>Valor comercial recomendado:</strong> ${r.valorComercialDb} dB → Entrada final: ${r.pSalidaDbm.toFixed(2)} dBm
+      `;
+    }
+
+    function uiAcoplador() {
+      const p1 = parseFloat(document.getElementById('ac-p1').value);
+      const p3 = parseFloat(document.getElementById('ac-p3').value);
+      const loss = parseFloat(document.getElementById('ac-loss').value) || 0;
+      const r = calcularAcoplador(p1, p3, loss);
+      const box = document.getElementById('res-acoplador');
+      box.className = 'res ok';
+      box.innerHTML = `
+        <strong>Factor de acoplamiento (C):</strong> ${r.acoplamientoDb.toFixed(2)} dB<br>
+        <strong>Potencia directa P2 (sin pérdidas):</strong> ${r.p2IdealmW.toFixed(2)} mW (${r.p2IdealW.toFixed(4)} W)<br>
+        <strong>Potencia directa P2 (con ${loss} dB inserción):</strong> ${r.p2RealmW.toFixed(2)} mW (${r.p2RealW.toFixed(4)} W)
+      `;
+    }
+
+    function uiHibrida() {
+      const pIn = parseFloat(document.getElementById('hb-pin').value);
+      const niv = parseInt(document.getElementById('hb-niveles').value, 10);
+      const gan = parseFloat(document.getElementById('hb-ganancia').value);
+      const r = calcularRedHibrida(pIn, niv, gan);
+      const box = document.getElementById('res-hibrida');
+      box.className = 'res ok';
+      const listaFases = r.fasesRamas.map((f, i) => `Rama ${i+1}: ${f}°`).join(' | ');
+      box.innerHTML = `
+        <table>
+          <tr><th>Etapa</th><th>Potencia (dBW)</th><th>Potencia (W)</th></tr>
+          <tr><td>Entrada general</td><td>${pIn.toFixed(2)} dBW</td><td>${Math.pow(10, pIn/10).toFixed(2)} W</td></tr>
+          <tr><td>Salida divisor (${r.numRamas} ramas)</td><td>${r.pEntradaRamaDbw.toFixed(2)} dBW</td><td>${r.pEntradaRamaW.toFixed(2)} W</td></tr>
+          <tr><td>Salida cada amplificador</td><td>${r.pSalidaAmpDbw.toFixed(2)} dBW</td><td>${r.pSalidaAmpW.toFixed(2)} W</td></tr>
+          <tr><td><strong>Salida final a Antena</strong></td><td><strong>${r.pAntenaDbw.toFixed(2)} dBW</strong></td><td><strong>${r.pAntenaW.toFixed(2)} W</strong></td></tr>
+        </table>
+        <p style="margin:8px 0 0;font-size:0.82rem;"><strong>Fases tras división:</strong> ${listaFases}.<br>
+        <em>Recombinación:</em> La red híbrida de salida invierte los trayectos directos (0°) y acoplados (-90°), poniendo todas las ramas en fase (-${niv * 90}°) hacia antena y anulando potencia en las cargas.</p>
+      `;
+    }
+
+    function uiRedundancia() {
+      const n = parseInt(document.getElementById('rd-total').value, 10);
+      const pot = parseFloat(document.getElementById('rd-pot').value);
+      const av = parseInt(document.getElementById('rd-averiados').value, 10);
+      const r = calcularRedundancia(n, pot, av);
+      const box = document.getElementById('res-redundancia');
+      box.className = av > 0 ? 'res warn' : 'res ok';
+
+      const compRows = [2, 3, 4].map(cfg => {
+        const c = calcularRedundancia(cfg, pot, 1);
+        const pct = ((c.pHibridoKw / c.pTotalKw) * 100).toFixed(1);
+        return `<tr><td>${cfg}+0</td><td>${pct}%</td><td>${c.caidaHibridoDb.toFixed(2)} dB</td></tr>`;
+      }).join('');
+
+      box.innerHTML = `
+        <strong>Operativos:</strong> ${r.mActivos} de ${n} (Nominal: ${r.pTotalKw.toFixed(2)} kW)<br>
+        <strong>Con Combinador Híbrido:</strong> ${r.pHibridoKw.toFixed(2)} kW (${r.caidaHibridoDb.toFixed(2)} dB)<br>
+        <strong>Con Switchless:</strong> ${r.pSwitchlessKw.toFixed(2)} kW (${r.caidaSwitchlessDb.toFixed(2)} dB)
+        <table>
+          <tr><th>Nivel 2 (1 averiado)</th><th>Potencia retenida</th><th>Caída híbrido</th></tr>
+          ${compRows}
+        </table>
+      `;
+    }
+  </script>
+</body>
+</html>
